@@ -1,0 +1,13 @@
+---
+# Application settings
+app_user: ubuntu
+app_directory: /opt/flask-app
+app_repository: https://github.com/mmumshad/simple-webapp-flask.git
+app_version: master
+
+# MySQL connection settings (will be overridden by group_vars)
+mysql_host: "10.5.5.13"
+mysql_user: "app_user"
+mysql_database: "app_db"
+# mysql_password should be defined in vault
+

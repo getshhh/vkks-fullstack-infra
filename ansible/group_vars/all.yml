@@ -1,0 +1,5 @@
+---
+# Global variables for all hosts
+# MySQL root password for creating DB and user
+# Root password from MySQL instance creation: 4r5Zwr5J8626*Q2DS
+mysql_root_password: "4r5Zwr5J8626*Q2DS"

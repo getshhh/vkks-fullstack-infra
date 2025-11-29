@@ -1,0 +1,13 @@
+---
+- name: restart haproxy
+  become: true
+  ansible.builtin.systemd:
+    name: haproxy
+    state: restarted
+
+- name: reload haproxy
+  become: true
+  ansible.builtin.systemd:
+    name: haproxy
+    state: reloaded
+

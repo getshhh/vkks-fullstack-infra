@@ -1,0 +1,40 @@
+---
+# OS Hardening for all servers (should run first)
+- name: OS Hardening
+  hosts: all
+  become: true
+  gather_facts: true
+  
+  roles:
+    - os_hardening
+
+- name: Setup MySQL Database and User
+  hosts: backend_servers
+  become: true
+  gather_facts: true
+  vars:
+    mysql_host: "10.5.5.65"  # MySQL instance IP
+    mysql_user: "app_user"
+    mysql_database: "app_db"
+    # mysql_password is loaded from group_vars/backend_servers/vault.yml
+  roles:
+    - mysql_setup
+  run_once: true
+  ignore_errors: true  # Продолжать даже если MySQL недоступен
+
+- name: Configure Backend Servers
+  hosts: backend_servers
+  become: true
+  gather_facts: true
+  
+  roles:
+    - backend_setup
+
+- name: Configure HAProxy
+  hosts: haproxy_servers
+  become: true
+  gather_facts: true
+  
+  roles:
+    - haproxy_setup
+

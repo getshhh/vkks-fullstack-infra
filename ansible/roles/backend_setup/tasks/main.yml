@@ -1,0 +1,71 @@
+---
+- name: Update apt cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install required system packages
+  become: true
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-setuptools
+      - python3-dev
+      - build-essential
+      - python3-pip
+      - default-libmysqlclient-dev
+      - git
+    state: present
+
+- name: Install Python packages via pip
+  become: true
+  ansible.builtin.pip:
+    name:
+      - flask
+      - flask-mysql
+    state: present
+
+- name: Create application directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ app_directory }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0755'
+
+- name: Clone repository
+  ansible.builtin.git:
+    repo: "{{ app_repository }}"
+    dest: "{{ app_directory }}/app"
+    version: "{{ app_version | default('master') }}"
+    force: yes
+  become_user: "{{ app_user }}"
+
+- name: Create application configuration file
+  become: true
+  ansible.builtin.template:
+    src: app_config.py.j2
+    dest: "{{ app_directory }}/app/config.py"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0644'
+  notify: restart flask app
+
+- name: Create systemd service file
+  become: true
+  ansible.builtin.template:
+    src: flask-app.service.j2
+    dest: /etc/systemd/system/flask-app.service
+    mode: '0644'
+  notify: reload systemd
+
+- name: Enable and start Flask application service
+  become: true
+  ansible.builtin.systemd:
+    name: flask-app
+    enabled: true
+    state: started
+    daemon_reload: true
+

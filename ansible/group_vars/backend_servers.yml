@@ -1,0 +1,12 @@
+---
+# MySQL connection settings
+mysql_host: "10.5.5.65"  # MySQL instance IP (DB-Zagariy)
+mysql_user: "app_user"
+mysql_database: "DB-Zagariy"  # Имя базы данных из MySQL
+# mysql_password is stored in vault file
+
+# OS Hardening settings for backend servers
+hardening_allow_http: false  # Backend servers don't need HTTP from internet
+hardening_allow_https: false  # Backend servers don't need HTTPS from internet
+hardening_additional_ports: [8000]  # Allow port 8000 for Flask app (from HAProxy)
+

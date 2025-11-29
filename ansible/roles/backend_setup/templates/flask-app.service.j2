@@ -1,0 +1,24 @@
+[Unit]
+Description=Flask Application
+After=network.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+WorkingDirectory={{ app_directory }}/app
+Environment="FLASK_APP=app.py"
+Environment="FLASK_ENV=production"
+Environment="MYSQL_HOST={{ mysql_host }}"
+Environment="MYSQL_USER={{ mysql_user }}"
+Environment="MYSQL_PASSWORD={{ mysql_password }}"
+Environment="MYSQL_DB={{ mysql_database }}"
+ExecStart=/usr/bin/python3 -m flask run --host=0.0.0.0 --port=8000
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+

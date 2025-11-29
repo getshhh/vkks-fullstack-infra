@@ -1,0 +1,12 @@
+---
+- name: reload systemd
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: restart flask app
+  become: true
+  ansible.builtin.systemd:
+    name: flask-app
+    state: restarted
+

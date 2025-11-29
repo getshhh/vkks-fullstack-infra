@@ -1,0 +1,23 @@
+# Ansible Vault
+.vault_pass
+*.vault_pass
+vault_pass.txt
+
+# Encrypted vault files (uncomment if you want to ignore them)
+# group_vars/*/vault.yml
+
+# Ansible retry files
+*.retry
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+

@@ -1,0 +1,143 @@
+---
+- name: Update apt cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install HAProxy
+  become: true
+  ansible.builtin.apt:
+    name:
+      - haproxy
+    state: present
+
+- name: Install Certbot for Let's Encrypt
+  become: true
+  ansible.builtin.apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+
+- name: Create HAProxy configuration directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/haproxy
+    state: directory
+    mode: '0755'
+
+- name: Check if HAProxy config exists
+  become: true
+  ansible.builtin.stat:
+    path: /etc/haproxy/haproxy.cfg
+  register: haproxy_config_stat
+
+- name: Backup original HAProxy configuration
+  become: true
+  ansible.builtin.copy:
+    src: /etc/haproxy/haproxy.cfg
+    dest: /etc/haproxy/haproxy.cfg.backup
+    remote_src: true
+  when: haproxy_config_stat.stat.exists
+  ignore_errors: true
+
+- name: Create HAProxy configuration file
+  become: true
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: '0644'
+  notify: restart haproxy
+
+- name: Validate HAProxy configuration
+  become: true
+  ansible.builtin.command:
+    cmd: /usr/sbin/haproxy -f /etc/haproxy/haproxy.cfg -c
+  register: haproxy_validate
+  changed_when: false
+  failed_when: false
+
+- name: Enable HAProxy service
+  become: true
+  ansible.builtin.systemd:
+    name: haproxy
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: haproxy_validate.rc == 0
+
+- name: Create directory for SSL certificates
+  become: true
+  ansible.builtin.file:
+    path: /etc/haproxy/ssl
+    state: directory
+    mode: '0755'
+
+- name: Install OpenSSL for certificate generation
+  become: true
+  ansible.builtin.apt:
+    name:
+      - openssl
+    state: present
+
+- name: Generate self-signed certificate (if not using Let's Encrypt)
+  become: true
+  ansible.builtin.command:
+    cmd: openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/haproxy/ssl/haproxy.key -out /etc/haproxy/ssl/haproxy.crt -subj "/CN={{ haproxy_domain_name | default('localhost') }}"
+    creates: /etc/haproxy/ssl/haproxy.crt
+  when: not haproxy_use_letsencrypt | default(false)
+
+- name: Combine certificate and key for HAProxy (self-signed)
+  become: true
+  ansible.builtin.shell: |
+    cat /etc/haproxy/ssl/haproxy.crt /etc/haproxy/ssl/haproxy.key > /etc/haproxy/ssl/haproxy.pem
+    chmod 600 /etc/haproxy/ssl/haproxy.pem
+  when: not haproxy_use_letsencrypt | default(false)
+  notify: restart haproxy
+
+- name: Setup Let's Encrypt certificate (requires domain name and DNS)
+  become: true
+  block:
+    - name: Create Let's Encrypt directory
+      ansible.builtin.file:
+        path: /etc/letsencrypt
+        state: directory
+        mode: '0755'
+
+    - name: Request Let's Encrypt certificate using standalone mode
+      become: true
+      ansible.builtin.command:
+        cmd: certbot certonly --standalone -d {{ haproxy_domain_name }} --email {{ letsencrypt_email }} --agree-tos --non-interactive --preferred-challenges http
+      when: haproxy_use_letsencrypt | default(false) and haproxy_domain_name is defined and letsencrypt_email is defined
+      ignore_errors: true
+      register: certbot_result
+      # Note: HAProxy must be stopped on port 80 for this to work
+      # Or use DNS challenge instead
+
+    - name: Check if Let's Encrypt certificate exists
+      become: true
+      ansible.builtin.stat:
+        path: /etc/letsencrypt/live/{{ haproxy_domain_name }}/fullchain.pem
+      register: letsencrypt_cert
+      when: haproxy_use_letsencrypt | default(false)
+
+    - name: Combine Let's Encrypt certificate and key for HAProxy
+      become: true
+      ansible.builtin.shell: |
+        cat /etc/letsencrypt/live/{{ haproxy_domain_name }}/fullchain.pem /etc/letsencrypt/live/{{ haproxy_domain_name }}/privkey.pem > /etc/haproxy/ssl/haproxy.pem
+        chmod 600 /etc/haproxy/ssl/haproxy.pem
+      when: haproxy_use_letsencrypt | default(false) and letsencrypt_cert.stat.exists
+      notify: restart haproxy
+
+    - name: Setup Certbot renewal cron job
+      become: true
+      ansible.builtin.cron:
+        name: "Renew Let's Encrypt certificate"
+        minute: "0"
+        hour: "2"
+        day: "*/7"
+        job: "/usr/bin/certbot renew --quiet --deploy-hook 'cat /etc/letsencrypt/live/{{ haproxy_domain_name }}/fullchain.pem /etc/letsencrypt/live/{{ haproxy_domain_name }}/privkey.pem > /etc/haproxy/ssl/haproxy.pem && systemctl reload haproxy'"
+      when: haproxy_use_letsencrypt | default(false) and letsencrypt_cert.stat.exists
+  when: haproxy_use_letsencrypt | default(false) and haproxy_domain_name is defined and letsencrypt_email is defined
+

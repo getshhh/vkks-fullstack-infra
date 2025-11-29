@@ -1,0 +1,136 @@
+---
+- name: Update apt cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install UFW (Uncomplicated Firewall)
+  become: true
+  ansible.builtin.apt:
+    name:
+      - ufw
+    state: present
+
+- name: Install fail2ban
+  become: true
+  ansible.builtin.apt:
+    name:
+      - fail2ban
+    state: present
+
+- name: Reset UFW to default (deny all incoming, allow all outgoing)
+  become: true
+  ansible.builtin.command:
+    cmd: ufw --force reset
+  changed_when: false
+  when: false  # Skip reset to avoid blocking SSH
+
+- name: Set UFW default policies
+  become: true
+  ansible.builtin.command:
+    cmd: ufw default {{ item.policy }} {{ item.direction }}
+  loop:
+    - { policy: 'deny', direction: 'incoming' }
+    - { policy: 'allow', direction: 'outgoing' }
+
+- name: Allow SSH (port 22) - FIRST to avoid lockout
+  become: true
+  ansible.builtin.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    comment: "SSH access"
+
+- name: Allow HTTP (port 80)
+  become: true
+  ansible.builtin.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+    comment: "HTTP access"
+  when: hardening_allow_http | default(true)
+
+- name: Allow HTTPS (port 443)
+  become: true
+  ansible.builtin.ufw:
+    rule: allow
+    port: "443"
+    proto: tcp
+    comment: "HTTPS access"
+  when: hardening_allow_https | default(true)
+
+- name: Allow additional ports if specified
+  become: true
+  ansible.builtin.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ hardening_additional_ports | default([]) }}"
+  when: hardening_additional_ports is defined and hardening_additional_ports | length > 0
+
+- name: Allow additional ports from HAProxy for backend servers
+  become: true
+  ansible.builtin.command:
+    cmd: ufw allow from 10.5.5.10 to any port {{ item }} proto tcp
+  loop: "{{ hardening_additional_ports | default([]) }}"
+  when: 
+    - hardening_additional_ports is defined
+    - hardening_additional_ports | length > 0
+    - "'backend' in group_names or 'backend_servers' in group_names"
+  changed_when: false
+  # Allow port 8000 only from HAProxy (10.5.5.10) for backend servers
+
+- name: Enable UFW
+  become: true
+  ansible.builtin.ufw:
+    state: enabled
+
+- name: Configure SSH to disable password authentication
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    backup: true
+  loop:
+    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
+    - { regexp: '^#?PubkeyAuthentication', line: 'PubkeyAuthentication yes' }
+    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^#?ChallengeResponseAuthentication', line: 'ChallengeResponseAuthentication no' }
+  notify: restart sshd
+
+- name: Create fail2ban jail.local configuration
+  become: true
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: '0644'
+  notify: restart fail2ban
+
+- name: Create fail2ban SSH filter
+  become: true
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/fail2ban/filter.d/sshd.conf
+    mode: '0644'
+  notify: restart fail2ban
+
+- name: Enable and start fail2ban service
+  become: true
+  ansible.builtin.systemd:
+    name: fail2ban
+    enabled: true
+    state: started
+
+- name: Check UFW status
+  become: true
+  ansible.builtin.command:
+    cmd: ufw status verbose
+  register: ufw_status
+  changed_when: false
+
+- name: Display UFW status
+  ansible.builtin.debug:
+    var: ufw_status.stdout_lines
+

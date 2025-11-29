@@ -1,0 +1,28 @@
+---
+# HAProxy configuration
+haproxy_balance_method: "roundrobin"  # Options: roundrobin, leastconn, source, uri
+haproxy_use_ssl: false  # Отключено для быстрого запуска
+haproxy_use_letsencrypt: false  # Set to true if you have a domain name
+haproxy_domain_name: ""  # Your domain name (required for Let's Encrypt)
+letsencrypt_email: ""  # Your email for Let's Encrypt notifications
+
+# Backend servers
+backend1_ip: "10.5.5.11"
+backend2_ip: "10.5.5.12"
+backend_port: 8000
+
+# Health check settings
+haproxy_check_interval: 2000  # Interval between health checks in milliseconds
+haproxy_fall: 3  # Number of failed checks before marking server as down
+haproxy_rise: 2  # Number of successful checks before marking server as up
+haproxy_httpchk_host: "localhost"  # Host header for HTTP health check
+
+# Statistics page
+haproxy_stats_user: "admin"
+# haproxy_stats_password is stored in vault
+
+# OS Hardening settings for HAProxy
+hardening_allow_http: true   # HAProxy needs HTTP
+hardening_allow_https: true  # HAProxy needs HTTPS
+hardening_additional_ports: [8404]  # Allow port 8404 for HAProxy stats
+
