@@ -1,11 +1,7 @@
 [DEFAULT]
-# Ban hosts for 1 hour (3600 seconds)
 bantime = {{ fail2ban_bantime | default(3600) }}
-# Override /etc/fail2ban/jail.d/00-firewalld.conf:
 banaction = ufw
-# A host is banned if it has generated "maxretry" during the last "findtime" seconds
 findtime = {{ fail2ban_findtime | default(600) }}
-# "maxretry" is the number of failures before a host gets banned
 maxretry = {{ fail2ban_maxretry | default(5) }}
 
 [sshd]
@@ -16,4 +12,6 @@ backend = %(sshd_backend)s
 maxretry = {{ fail2ban_sshd_maxretry | default(5) }}
 bantime = {{ fail2ban_sshd_bantime | default(3600) }}
 findtime = {{ fail2ban_sshd_findtime | default(600) }}
+
+
 

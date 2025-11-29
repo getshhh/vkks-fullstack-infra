@@ -1,9 +1,9 @@
 resource "vkcs_networking_network" "terraform_network" {
-  name = "ITHUB-zagariy-network"
+  name = "vkks-network"
 }
 
 resource "vkcs_networking_subnet" "terraform_subnet" {
-  name       = "ITHUB-zagariy-subnet"
+  name       = "vkks-subnet"
   network_id = vkcs_networking_network.terraform_network.id
   cidr       = "10.5.5.0/24"
   gateway_ip = "10.5.5.1"
@@ -14,7 +14,7 @@ data "vkcs_networking_network" "external_net" {
 }
 
 resource "vkcs_networking_router" "main_router" {
-  name                = "ITHUB-zagariy-router"
+  name                = "vkks-router"
   external_network_id = data.vkcs_networking_network.external_net.id
 }
 

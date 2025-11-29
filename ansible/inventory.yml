@@ -4,16 +4,16 @@ all:
     backend_servers:
       hosts:
         python-backend1:
-          ansible_host: "90.156.214.241"
+          ansible_host: "95.163.182.227"
           ansible_user: ubuntu
           ansible_ssh_private_key_file: ~/.ssh/id_rsa
         python-backend2:
-          ansible_host: "90.156.214.67"
+          ansible_host: "212.233.74.112"
           ansible_user: ubuntu
           ansible_ssh_private_key_file: ~/.ssh/id_rsa
     haproxy_servers:
       hosts:
         haproxy:
-          ansible_host: "90.156.212.96"
+          ansible_host: "95.163.182.146"
           ansible_user: ubuntu
           ansible_ssh_private_key_file: ~/.ssh/id_rsa

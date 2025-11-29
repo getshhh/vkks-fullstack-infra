@@ -24,7 +24,6 @@ defaults
     errorfile 503 /etc/haproxy/errors/503.http
     errorfile 504 /etc/haproxy/errors/504.http
 
-# Frontend for HTTP (redirect to HTTPS if SSL enabled)
 frontend http_frontend
     bind *:80
 {% if haproxy_use_ssl | default(false) %}
@@ -33,32 +32,26 @@ frontend http_frontend
     default_backend backend_servers
 {% endif %}
 
-# Frontend for HTTPS
 {% if haproxy_use_ssl | default(false) %}
 frontend https_frontend
     bind *:443 ssl crt /etc/haproxy/ssl/haproxy.pem
     default_backend backend_servers
 {% endif %}
 
-# Backend servers configuration
 backend backend_servers
     balance {{ haproxy_balance_method | default('roundrobin') }}
     option httpchk GET / HTTP/1.1
     http-check expect status 200
     cookie SERVERID insert indirect nocache
     
-    # Health check configuration
     option forwardfor
     http-request set-header X-Forwarded-Proto https if { ssl_fc }
     http-request set-header X-Forwarded-Proto http if !{ ssl_fc }
     
-    # Backend server 1
     server backend1 {{ backend1_ip }}:{{ backend_port | default(8000) }} check inter {{ haproxy_check_interval | default(2000) }}ms fall {{ haproxy_fall | default(3) }} rise {{ haproxy_rise | default(2) }} cookie s1
     
-    # Backend server 2
     server backend2 {{ backend2_ip }}:{{ backend_port | default(8000) }} check inter {{ haproxy_check_interval | default(2000) }}ms fall {{ haproxy_fall | default(3) }} rise {{ haproxy_rise | default(2) }} cookie s2
 
-# Statistics page
 listen stats
     bind *:8404
     stats enable

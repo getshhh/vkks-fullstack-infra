@@ -1,9 +1,0 @@
----
-- name: Configure HAProxy
-  hosts: haproxy_servers
-  become: true
-  gather_facts: true
-  
-  roles:
-    - haproxy_setup
-

@@ -1,0 +1,23 @@
+---
+haproxy_balance_method: "roundrobin"
+haproxy_use_ssl: false
+haproxy_use_letsencrypt: false
+haproxy_domain_name: ""
+letsencrypt_email: ""
+
+backend1_ip: "10.5.5.11"
+backend2_ip: "10.5.5.12"
+backend_port: 8000
+
+haproxy_check_interval: 2000
+haproxy_fall: 3
+haproxy_rise: 2
+haproxy_httpchk_host: "localhost"
+
+haproxy_stats_user: "admin"
+
+hardening_allow_http: true
+hardening_allow_https: true
+hardening_additional_ports: [8404]
+
+

@@ -24,7 +24,7 @@
   ansible.builtin.command:
     cmd: ufw --force reset
   changed_when: false
-  when: false  # Skip reset to avoid blocking SSH
+  when: false
 
 - name: Set UFW default policies
   become: true
@@ -69,17 +69,13 @@
   loop: "{{ hardening_additional_ports | default([]) }}"
   when: hardening_additional_ports is defined and hardening_additional_ports | length > 0
 
-- name: Allow additional ports from HAProxy for backend servers
+- name: Allow port 8000 from HAProxy for backend servers
   become: true
-  ansible.builtin.command:
-    cmd: ufw allow from 10.5.5.10 to any port {{ item }} proto tcp
-  loop: "{{ hardening_additional_ports | default([]) }}"
-  when: 
-    - hardening_additional_ports is defined
-    - hardening_additional_ports | length > 0
-    - "'backend' in group_names or 'backend_servers' in group_names"
-  changed_when: false
-  # Allow port 8000 only from HAProxy (10.5.5.10) for backend servers
+  ansible.builtin.shell: |
+    ufw allow from 10.5.5.10 to any port 8000 proto tcp
+  when: "'backend_servers' in group_names"
+  register: ufw_backend_rule
+  changed_when: "'Rule added' in ufw_backend_rule.stdout"
 
 - name: Enable UFW
   become: true
@@ -94,10 +90,10 @@
     line: "{{ item.line }}"
     backup: true
   loop:
-    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
-    - { regexp: '^#?PubkeyAuthentication', line: 'PubkeyAuthentication yes' }
-    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
-    - { regexp: '^#?ChallengeResponseAuthentication', line: 'ChallengeResponseAuthentication no' }
+    - { regexp: '^PasswordAuthentication', line: 'PasswordAuthentication no' }
+    - { regexp: '^PubkeyAuthentication', line: 'PubkeyAuthentication yes' }
+    - { regexp: '^PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^ChallengeResponseAuthentication', line: 'ChallengeResponseAuthentication no' }
   notify: restart sshd
 
 - name: Create fail2ban jail.local configuration

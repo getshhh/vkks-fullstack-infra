@@ -1,4 +1,12 @@
 ---
+- name: Wait for apt lock
+  become: true
+  ansible.builtin.shell: |
+    while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1; do
+      sleep 1
+    done
+  changed_when: false
+
 - name: Update apt cache
   become: true
   ansible.builtin.apt:

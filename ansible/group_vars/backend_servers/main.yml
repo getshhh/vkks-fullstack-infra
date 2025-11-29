@@ -1,0 +1,10 @@
+---
+mysql_host: "10.5.5.65"
+mysql_user: "app_user"
+mysql_database: "app_db"
+
+hardening_allow_http: false
+hardening_allow_https: false
+hardening_additional_ports: [8000]
+
+

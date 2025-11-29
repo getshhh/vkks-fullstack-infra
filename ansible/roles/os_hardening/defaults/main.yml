@@ -1,16 +1,15 @@
 ---
-# UFW configuration
 hardening_allow_http: true
 hardening_allow_https: true
-hardening_additional_ports: []  # List of additional ports to allow, e.g. [8000, 3306]
+hardening_additional_ports: []
 
-# Fail2ban configuration
-fail2ban_bantime: 3600  # Ban time in seconds (1 hour)
-fail2ban_findtime: 600  # Time window in seconds (10 minutes)
-fail2ban_maxretry: 5    # Maximum number of failures before ban
+fail2ban_bantime: 3600
+fail2ban_findtime: 600
+fail2ban_maxretry: 5
 
-# Fail2ban SSH specific settings
 fail2ban_sshd_maxretry: 5
 fail2ban_sshd_bantime: 3600
 fail2ban_sshd_findtime: 600
+
+
 

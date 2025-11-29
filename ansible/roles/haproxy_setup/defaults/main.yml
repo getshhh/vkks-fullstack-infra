@@ -1,23 +1,20 @@
 ---
-# HAProxy configuration defaults
-haproxy_balance_method: "roundrobin"  # Options: roundrobin, leastconn, source, uri
+haproxy_balance_method: "roundrobin"
 haproxy_use_ssl: false
 haproxy_use_letsencrypt: false
-haproxy_domain_name: ""  # Required if using Let's Encrypt
-letsencrypt_email: ""  # Required if using Let's Encrypt
+haproxy_domain_name: ""
+letsencrypt_email: ""
 
-# Backend servers
 backend1_ip: "10.5.5.11"
 backend2_ip: "10.5.5.12"
 backend_port: 8000
 
-# Health check settings
-haproxy_check_interval: 2000  # Interval between health checks in milliseconds
-haproxy_fall: 3  # Number of failed checks before marking server as down
-haproxy_rise: 2  # Number of successful checks before marking server as up
-haproxy_httpchk_host: "localhost"  # Host header for HTTP health check
+haproxy_check_interval: 2000
+haproxy_fall: 3
+haproxy_rise: 2
+haproxy_httpchk_host: "localhost"
 
-# Statistics page
 haproxy_stats_user: "admin"
-# haproxy_stats_password should be set in vault
+
+
 

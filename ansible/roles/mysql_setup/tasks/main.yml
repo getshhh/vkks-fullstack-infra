@@ -1,1 +1,2 @@
-
+- name: Ensure database and user exist
+  import_tasks: setup_via_sql.yml

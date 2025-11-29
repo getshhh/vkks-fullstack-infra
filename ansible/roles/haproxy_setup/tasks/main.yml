@@ -1,4 +1,12 @@
 ---
+- name: Wait for apt lock to be released
+  become: true
+  ansible.builtin.shell: |
+    while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1; do
+      sleep 1
+    done
+  changed_when: false
+
 - name: Update apt cache
   become: true
   ansible.builtin.apt:
@@ -11,6 +19,11 @@
     name:
       - haproxy
     state: present
+  retries: 10
+  delay: 30
+  register: haproxy_install
+  until: haproxy_install is succeeded
+  ignore_errors: true
 
 - name: Install Certbot for Let's Encrypt
   become: true
@@ -19,6 +32,22 @@
       - certbot
       - python3-certbot-nginx
     state: present
+
+- name: Stop and disable nginx if running
+  become: true
+  ansible.builtin.systemd:
+    name: nginx
+    state: stopped
+    enabled: false
+  ignore_errors: true
+
+- name: Stop and disable apache if running
+  become: true
+  ansible.builtin.systemd:
+    name: apache2
+    state: stopped
+    enabled: false
+  ignore_errors: true
 
 - name: Create HAProxy configuration directory
   become: true
@@ -112,8 +141,6 @@
       when: haproxy_use_letsencrypt | default(false) and haproxy_domain_name is defined and letsencrypt_email is defined
       ignore_errors: true
       register: certbot_result
-      # Note: HAProxy must be stopped on port 80 for this to work
-      # Or use DNS challenge instead
 
     - name: Check if Let's Encrypt certificate exists
       become: true

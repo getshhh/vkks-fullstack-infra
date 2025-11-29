@@ -1,7 +1,7 @@
 variable "ssh_public_key_path" {
   description = "Path to SSH public key"
   type        = string
-  default     = "shh.pub"
+  default     = "~/.ssh/id_rsa.pub"
 }
 
 variable "vkcs_auth_url" {
@@ -34,7 +34,6 @@ variable "vkcs_region" {
   default     = "RegionOne"
 }
 
-# MySQL Database variables
 variable "mysql_flavor_id" {
   description = "Flavor ID for MySQL instance"
   type        = string
@@ -65,7 +64,6 @@ variable "mysql_password" {
   sensitive   = true
 }
 
-# Availability zones for VMs
 variable "haproxy_availability_zone" {
   description = "Availability zone for HAProxy instance"
   type        = string

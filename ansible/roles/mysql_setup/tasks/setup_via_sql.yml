@@ -1,6 +1,4 @@
----
-# Alternative method: Create DB and user via SQL commands
-# This works if we can connect to MySQL
+
 
 - name: Install MySQL client
   become: true
@@ -24,9 +22,9 @@
 - name: Create database and user via SQL
   ansible.builtin.shell: |
     mysql -h {{ mysql_host }} -u root -p'{{ mysql_root_password }}' <<EOF
-    CREATE DATABASE IF NOT EXISTS {{ mysql_database }} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE DATABASE IF NOT EXISTS \`{{ mysql_database | replace('`', '``') }}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     CREATE USER IF NOT EXISTS '{{ mysql_user }}'@'%' IDENTIFIED BY '{{ mysql_password }}';
-    GRANT ALL PRIVILEGES ON {{ mysql_database }}.* TO '{{ mysql_user }}'@'%';
+    GRANT ALL PRIVILEGES ON \`{{ mysql_database | replace('`', '``') }}\`.* TO '{{ mysql_user }}'@'%';
     FLUSH PRIVILEGES;
     EOF
   delegate_to: "{{ groups['backend_servers'][0] }}"
@@ -36,7 +34,7 @@
 
 - name: Verify database and user
   ansible.builtin.shell: |
-    mysql -h {{ mysql_host }} -u {{ mysql_user }} -p'{{ mysql_password }}' -e "USE {{ mysql_database }}; SELECT 1;" 2>/dev/null && echo "OK" || echo "FAIL"
+    mysql -h {{ mysql_host }} -u {{ mysql_user }} -p'{{ mysql_password }}' -e "USE \`{{ mysql_database | replace('`', '``') }}\`; SELECT 1;" 2>/dev/null && echo "OK" || echo "FAIL"
   delegate_to: "{{ groups['backend_servers'][0] }}"
   run_once: true
   register: db_verify
@@ -45,4 +43,5 @@
 - name: Display verification result
   ansible.builtin.debug:
     msg: "Database {{ mysql_database }} verification: {{ db_verify.stdout }}"
+
 

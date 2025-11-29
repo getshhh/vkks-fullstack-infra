@@ -10,10 +10,10 @@ terraform {
 }
 
 provider "vkcs" {
-  auth_url    = var.vkcs_auth_url
-  username    = var.vkcs_username
-  password    = var.vkcs_password
-  project_id   = var.vkcs_tenant_id
-  region      = var.vkcs_region
+  auth_url   = var.vkcs_auth_url
+  username   = var.vkcs_username
+  password   = var.vkcs_password
+  project_id = var.vkcs_tenant_id
+  region     = var.vkcs_region
 }
 

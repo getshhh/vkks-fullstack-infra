@@ -12,7 +12,6 @@ resource "vkcs_compute_keypair" "terraform_key" {
   public_key = file(var.ssh_public_key_path)
 }
 
-# HAProxy instance
 resource "vkcs_compute_instance" "haproxy" {
   name               = "haproxy"
   image_id           = data.vkcs_images_image.compute.id
@@ -48,7 +47,6 @@ resource "vkcs_compute_instance" "haproxy" {
   depends_on = [vkcs_networking_router_interface.router_interface]
 }
 
-# Python Backend 1 instance
 resource "vkcs_compute_instance" "python_backend1" {
   name               = "python-backend1"
   image_id           = data.vkcs_images_image.compute.id
@@ -84,7 +82,6 @@ resource "vkcs_compute_instance" "python_backend1" {
   depends_on = [vkcs_networking_router_interface.router_interface]
 }
 
-# Python Backend 2 instance
 resource "vkcs_compute_instance" "python_backend2" {
   name               = "python-backend2"
   image_id           = data.vkcs_images_image.compute.id
@@ -120,7 +117,6 @@ resource "vkcs_compute_instance" "python_backend2" {
   depends_on = [vkcs_networking_router_interface.router_interface]
 }
 
-# Floating IP for HAProxy
 resource "vkcs_networking_floatingip" "haproxy_fip" {
   pool = "internet"
 }
@@ -130,7 +126,6 @@ resource "vkcs_compute_floatingip_associate" "haproxy_fip_assoc" {
   instance_id = vkcs_compute_instance.haproxy.id
 }
 
-# Floating IP for Backend 1
 resource "vkcs_networking_floatingip" "backend1_fip" {
   pool = "internet"
 }
@@ -140,7 +135,6 @@ resource "vkcs_compute_floatingip_associate" "backend1_fip_assoc" {
   instance_id = vkcs_compute_instance.python_backend1.id
 }
 
-# Floating IP for Backend 2
 resource "vkcs_networking_floatingip" "backend2_fip" {
   pool = "internet"
 }
@@ -150,7 +144,6 @@ resource "vkcs_compute_floatingip_associate" "backend2_fip_assoc" {
   instance_id = vkcs_compute_instance.python_backend2.id
 }
 
-# Outputs
 output "haproxy_info" {
   value = {
     host_name   = vkcs_compute_instance.haproxy.name
